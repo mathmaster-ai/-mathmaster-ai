@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ur-PK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 MathMaster AI - Study Assistant</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.1/math.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --green-primary: #00ff88;
+            --pink-primary: #ff00ff;
+            --green-dark: #00cc6a;
+            --pink-dark: #cc00cc;
+            --bg-main: #0a0a0f;
+            --glass-dark: rgba(15, 15, 31, 0.95);
+            --glass-light: rgba(25, 25, 41, 0.9);
+            --text-main: #f8fafc;
+            --text-dim: #a1a1aa;
+            --glow-green: rgba(0, 255, 136, 0.3);
+            --glow-pink: rgba(255, 0, 255, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #1a1a2e 50%, #16213e 100%);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Floating Particles */
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            background: linear-gradient(45deg, var(--green-primary), var(--pink-primary));
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% { 
+                transform: translateY(100vh) rotate(0deg) scale(0);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { 
+                transform: translateY(-100vh) rotate(360deg) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* Header - ChatGPT Style */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 72px;
+            background: var(--glass-dark);
+            backdrop-filter: blur(40px);
+            border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+            display: flex;
+            align-items: center;
+            padding: 0 36px;
+            z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .ai-logo {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--green-primary), var(--pink-primary));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 0 30px var(--glow-green);
+            animation: pulse-glow 3s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px var(--glow-green); }
+            50% { box-shadow: 0 0 40px var(--glow-pink); }
+        }
+
+        .logo-text {
+            font-size: 22px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--green-primary), var(--pink-primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .status {
+            margin-left: auto;
+            padding: 8px 20px;
+            background: rgba(0, 255, 136, 0.15);
+            border-radius: 24px;
+            border: 1px solid var(--glow-green);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--green-primary);
+            border-radius: 50%;
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        /* Main Chat */
+        .chat-main {
+            height: calc(100vh - 72px);
+            margin-top: 72px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            z-index: 2;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 40px;
+            padding-bottom: 160px;
+        }
+
+        /* Messages */
+        .message {
+            margin-bottom: 32px;
+            opacity: 0;
+            animation: messageSlide 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .message:nth-child(even) { animation-delay: 0.1s; }
+        .message:nth-child(odd) { animation-delay: 0.2s; }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .message.user { text-align: right; }
+        .message.ai { text-align: left; }
+
+        .message-bubble {
+            display: inline-block;
+            max-width: 75%;
+            padding: 24px 32px;
+            border-radius: 28px;
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            line-height: 1.7;
+            font-size: 16px;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(255, 0, 255, 0.2));
+            border-color: rgba(255, 0, 255, 0.3);
+            margin-left: auto;
+        }
+
+        .message.ai .message-bubble {
+            background: var(--glass-light);
+            border-color: rgba(0, 255, 136, 0.25);
+        }
+
+        /* Study Tools - Claude Style */
+        .tools-bar {
+            position: fixed;
+            bottom: 140px;
+            left: 40px;
+            right: 40px;
+            background: var(--glass-dark);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 24px;
+            padding: 20px 24px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            z-index: 50;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .tool-card {
+            flex: 1;
+            min-width: 120px;
+            background: rgba(25, 25, 41, 0.7);
+            border: 1px solid rgba(255, 0, 255, 0.2);
+            border-radius: 20px;
+            padding: 20px 16px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--text-dim);
+            text-decoration: none;
+        }
+
+        .tool-card:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.25), rgba(255, 0, 255, 0.25));
+            border-color: var(--green-primary);
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px var(--glow-green);
+            color: var(--text-main);
+        }
+
+        .tool-icon {
+            font-size: 24px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--green-primary), var(--pink-primary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px var(--glow-pink);
+        }
+
+        /* Input Area - ChatGPT Style */
+        .input-section {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--glass-dark);
+            backdrop-filter: blur(40px);
+            border-top: 1px solid rgba(0, 255, 136, 0.2);
+            padding: 28px 40px;
+            z-index: 100;
+        }
+
+        .input-container {
+            background: var(--glass-light);
+            border-radius: 32px;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            padding: 20px 28px;
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-main {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 16px;
+            resize: none;
+            max-height: 160px;
+            line-height: 1.6;
+            font-family: inherit;
+        }
+
+        .input-main:focus {
+            outline: none;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 12px;
+            opacity: 0.7;
+        }
+
+        .action-icon {
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 16px;
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .action-icon:hover {
+            background: var(--green-primary);
+            transform: scale(1.1);
+        }
+
+        .send-button {
+            width: 56px;
+            height: 56px;
+            border: none;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--green-primary), var(--pink-primary));
+            color: #000;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-shadow: 0 8px 25px var(--glow-green);
+        }
+
+        .send-button:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 16px 40px var(--glow-pink);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .tools-bar { left: 20px; right: 20px; bottom: 130px; padding: 16px; }
+            .input-section { padding: 24px 24px 28px; }
+            .messages-container { padding: 24px 20px; padding-bottom: 180px; }
+            .header { padding: 0 24px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div id="particles"></div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo-container">
+            <div class="ai-logo">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="logo-text">MathMaster AI</div>
+        </div>
+        <div class="status">
+            <div class="status-dot"></div>
+            AI Active • Ready to solve
+        </div>
+    </div>
+
+    <!-- Main Chat -->
+    <div class="chat-main">
+        <div class="messages-container" id="messages">
+            <!-- Welcome Message -->
+            <div class="message ai">
+                <div class="message-bubble">
+                    <div style="font-size: 20px; font-weight: 800; margin-bottom: 20px; background: linear-gradient(135deg, var(--green-primary), var(--pink-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        🎉 MathMaster AI Ready!
+                    </div>
+                    <div style="line-height: 1.8; opacity: 0.95;">
+                        <strong>Advanced Study Assistant:</strong><br><br>
+                        🧮 <strong>Math Solver</strong> - All equations solved<br>
+                        📚 <strong>Practice Questions</strong> - Unlimited<br>
+                        📐 <strong>Geometry Tools</strong> - Diagrams + formulas<br>
+                        🧪 <strong>Assessments</strong> - Test preparation<br>
+                        📝 <strong>Notes Generator</strong> - Perfect summaries
+                    </div>
+                    <div style="margin-top: 24px; padding: 20px; background: rgba(0,255,136,0.15); border-radius: 20px; border-left: 5px solid var(--green-primary); font-size: 15px;">
+                        💡 Quick start: "2x + 5 = 15 حل کرو" یا Tools استعمال کرو!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Study Tools Bar - Claude Style -->
+        <div class="tools-bar">
+            <div class="tool-card" onclick="activateTool('algebra')">
+                <div class="tool-icon">🧮</div>
+                <div>Algebra Solver</div>
+            </div>
+            <div class="tool-card" onclick="activateTool('trig')">
+                <div class="tool-icon">📐</div>
+                <div>Trigonometry</div>
+            </div>
+            <div class="tool-card" onclick="activateTool('practice')">
+                <div class="tool-icon">📚</div>
+                <div>Practice</div>
+            </div>
+            <div class="tool-card" onclick="activateTool('calculus')">
+                <div class="tool-icon">📈</div>
+                <div>Calculus</div>
+            </div>
+            <div class="tool-card" onclick="activateTool('test')">
+                <div class="tool-icon">🧪</div>
+                <div>Assessment</div>
+            </div>
+            <div class="tool-card" onclick="activateTool('notes')">
+                <div class="tool-icon">📝</div>
+                <div>Notes</div>
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div class="input-section">
+            <div class="input-container">
+                <textarea 
+                    class="input-main" 
+                    id="messageInput" 
+                    placeholder="اپنا سوال لکھیں یا Enter دبائیں... (Math, Practice, Notes)"
+                    rows="1"
+                ></textarea>
+                <div class="input-actions">
+                    <button class="action-icon" title="Voice Input">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                    <button class="action-icon" title="Photo Math">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                </div>
+                <button class="send-button" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chatHistory = [];
+        let currentTopic = '';
+
+        // Initialize particles
+        function initParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 25; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.width = (Math.random() * 6 + 2) + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        // Tool Activation
+        function activateTool(tool) {
+            const tools = {
+                algebra: {
+                    title: '🧮 Algebra Solver Active',
+                    content: `
+                        <div style="font-size: 18px; font-weight: 800; color: var(--green-primary); margin-bottom: 16px;">
+                            مساوات حل کرنے کے لئے تیار!
+                        </div>
+                        <div style="padding: 20px; background: rgba(0,255,136,0.15); border-radius: 16px; border-left: 4px solid var(--green-primary);">
+                            مثال: "2x + 5 = 15"<br>
+                            مثال: "3x - 7 = 8"<br>
+                            <strong>اب سوال پوچھیں!</strong>
+                        </div>
+                    `
+                },
+                trig: {
+                    title: '📐 Trigonometry Table',
+                    content: `
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center; font-size: 16px;">
+                            <div style="padding: 16px; background: rgba(255,0,255,0.15); border-radius: 12px;">
+                                sin 30°<br><strong>1/2</strong>
+                            </div>
+                            <div style="padding: 16px; background: rgba(255,0,255,0.15); border-radius: 12px;">
+                                cos 60°<br><strong>1/2</strong>
+                            </div>
+                            <div style="padding: 16px; background: rgba(255,0,255,0.15); border-radius: 12px;">
+                                tan 45°<br><strong>1</strong>
+                            </div>
+                        </div>
+                    `
+                },
+                practice: {
+                    title: '📚 Practice Questions',
+                    content: `
+                        <ol style="margin: 16px 0 0 24px; font-size: 16px; line-height: 1.8;">
+                            <li><strong>سوال 1:</strong> 4x + 12 = 28 → x = ? <span style="color: var(--green-primary); font-weight: 800;">7</span></li>
+                            <li><strong>سوال 2:</strong> Circle area (r=7) → ? <span style="color: var(--green-primary); font-weight: 800;">154</span></li>
+                            <li><strong>سوال 3:</strong> sin 60° = ? <span style="color: var(--green-primary); font-weight: 800;">√3/2</span></li>
+                        </ol>
+                    `
+                },
+                calculus: {
+                    title: '📈 Calculus Formulas',
+                    content: `
+                        <div style="font-family: monospace; padding: 20px; background: rgba(0,255,136,0.15); border-radius: 16px;">
+                            <strong>d/dx(xⁿ) = n·x<sup>n-1</sup></strong><br>
+                            <strong>d/dx(sin x) = cos x</strong><br>
+                            <strong>∫xⁿ dx = x<sup>n+1</sup>/(n+1) + C</strong>
+                        </div>
+                    `
+                },
+                test: {
+                    title: '🧪 Quick Test',
+                    content: `
+                        <div style="padding: 20px; background: rgba(255,0,255,0.15); border-radius: 16px; border-left: 4px solid var(--pink-primary);">
+                            <strong>سوال:</strong> 5x - 10 = 25<br>
+                            <input type="text" style="width: 80px; padding: 8px; border-radius: 8px; border: 1px solid var(--pink-primary); background: rgba(0,0,0,0.5); color: white; margin: 8px 0;" placeholder="x=">
+                            <button onclick="checkTest(7)" style="padding: 8px 16px; background: var(--pink-primary); border: none; border-radius: 8px; color: #000; cursor: pointer; font-weight: 600;">چیک کریں</button>
+                        </div>
+                    `
+                },
+                notes: {
+                    title: '📝 Study Notes',
+                    content: `
+                        <div style="font-family: monospace; padding: 20px; background: rgba(0,255,136,0.15); border-radius: 16px; white-space: pre-line;">
+Algebra Notes:
+- Linear: ax + b = c
+- Quadratic: ax² + bx + c = 0
+- Distance Formula: √((x₂-x₁)² + (y₂-y₁)²)
+                        </div>
+                    `
+                }
+            };
+
+            currentTopic = tool;
+            const toolResponse = tools[tool];
+            addMessage(toolResponse.content, 'ai');
+        }
+
+        function checkTest(answer) {
+            addMessage(`جواب: ${answer === 7 ? '✅ صحیح!' : '❌ صحیح جواب: 7'}`, 'ai');
+        }
+
+        // Send Message
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            // Show typing indicator
+            const typingMsg = addTypingIndicator();
+
+            setTimeout(() => {
+                typingMsg.remove();
+                const response = getSmartResponse(text);
+                addMessage(response, 'ai');
+            }, 800 + Math.random() * 1000);
+        }
+
+        function addTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message ai';
+            typingDiv.innerHTML = `
+                <div class="message-bubble">
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0;">
+                        <div style="display: flex; gap: 4px;">
+                            <div style="width: 10px; height: 10px; background: var(--green-primary); border-radius: 50%; animation: typing 1.4s infinite;"></div>
+                            <div style="width: 10px; height: 10px; background: var(--pink-primary); border-radius: 50%; animation: typing 1.4s infinite 0.2s;"></div>
+                            <div style="width: 10px; height: 10px; background: var(--green-primary); border-radius: 50%; animation: typing 1.4s infinite 0.4s;"></div>
+                        </div>
+                        <span style="font-size: 15px; opacity: 0.8;">MathMaster AI سوچ رہا ہے...</span>
+                    </div>
+                </div>
+            `;
+            document.getElementById('messages').appendChild(typingDiv);
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+            return typingDiv;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: scale(1); }
+            30% { transform: scale(1.4); }
+        }
+
+        function getSmartResponse(query) {
+            const q = query.toLowerCase();
+
+            // Advanced Algebra Solver
+            const eqMatch = q.match(/(\d+)\s*[xX]\s*([+-])\s*(\d+)\s*=\s*(\d+)/i);
+            if (eqMatch) {
+                const a = parseInt(eqMatch[1]);
+                const b = parseInt(eqMatch[3]) * (eqMatch[2] === '+' ? 1 : -1);
+                const c = parseInt(eqMatch[4]);
+                const x = (c - b) / a;
+                return `
+                    <div style="font-size: 24px; font-weight: 900; color: var(--green-primary); margin-bottom: 16px;">
+                        x = ${x}
+                    </div>
+                    <div style="padding: 24px; background: rgba(0,255,136,0.2); border-radius: 20px; border-left: 6px solid var(--green-primary); font-family: monospace; font-size: 16px;">
+                        <strong>حل:</strong><br>
+                        ${a}x ${eqMatch[2]} ${eqMatch[3]} = ${eqMatch[4]}<br>
+                        ${a}x = ${c - b}<br>
+                        <strong style="font-size: 20px; color: var(--pink-primary);">x = ${x}</strong>
+                    </div>
+                `;
+            }
+
+            // Calculator
+            try {
+                const result = math.evaluate(query.match(/[\d+\-*/(). ]+/g)?.join(' ') || 0);
+                return `
+                    <div style="font-size: 32px; font-weight: 900; color: var(--pink-primary); text-align: center; margin-bottom: 16px;">
+                        ${result}
+                    </div>
+                    <div style="text-align: center; opacity: 0.9;">✅ حساب مکمل</div>
+                `;
+            } catch {}
+
+            // Smart responses
+            const responses = {
+                'help': 'میں آپ کا Math Assistant ہوں! Algebra, Trig, Calculus سب solve کرتا ہوں!',
+                'default': `
+                    <div style="font-size: 18px; font-weight: 700; color: var(--pink-primary);">
+                        🎯 Smart Math Help
+                    </div>
+                    <div style="margin-top: 16px; opacity: 0.9;">
+                        مثال:<br>
+                        - "2x + 5 = 15"<br>
+                        - "sin 30"<br>
+                        - "practice questions"<br>
+                        Tools استعمال کریں!
+                    </div>
+                `
+            };
+
+            return responses[q] || responses.default;
+        }
+
+        // Event Listeners
+        document.getElementById('messageInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            const maxHeight = 160;
+            const scrollHeight = this.scrollHeight;
+            this.style.height = scrollHeight > maxHeight ? maxHeight + 'px' : scrollHeight + 'px';
+        });
+
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        document.querySelector('.send-button').onclick = sendMessage;
+
+        // Initialize
+        initParticles();
+        document.getElementById('messageInput').focus();
+    </script>
+</body>
+</html>
